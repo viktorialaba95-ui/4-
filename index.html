@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>НМТ: Тема 4. Галицько-Волинська держава — @hist.viktoria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        pageBg: '#F6F4EC',
+                        cardCream: '#FAF9F4',
+                        cardBorder: '#E7E3D7',
+                        iconBox: '#EFECE2',
+                        forest: '#243C2E',
+                        forestDark: '#192B20',
+                        forestSoft: '#4B6355',
+                        forestBadgeBg: '#E6ECE8',
+                        roseBadgeBg: '#F1E3E4',
+                        roseBadgeText: '#7D3B43',
+                        goldAccent: '#C9983E',
+                        goldSoft: '#F6EBD4',
+                        ink: '#212D26',
+                        muted: '#6C736E',
+                    }
+                }
+            }
+        };
+
+        // Глобальні обробники фотографій пам'яток культури (ініціалізуються до рендерингу DOM)
+        window.RESOLVED_PHOTO_CACHE = window.RESOLVED_PHOTO_CACHE || {};
+
+        window.onCulturePhotoLoaded = function(itemId) {
+            const img = document.getElementById(`photo_${itemId}`);
+            const loader = document.getElementById(`loader_${itemId}`);
+            if (img && img.currentSrc) {
+                window.RESOLVED_PHOTO_CACHE[itemId] = img.currentSrc;
+            }
+            if (loader) {
+                loader.classList.add('hidden');
+            }
+        };
+
+        window.searchWikimediaCommonsFallback = async function(query) {
+            try {
+                if (query.startsWith("File:")) {
+                    const directApi = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(query)}&prop=imageinfo&iiprop=url&format=json&origin=*`;
+                    const resDirect = await fetch(directApi);
+                    const dataDirect = await resDirect.json();
+                    const directPages = Object.values(dataDirect?.query?.pages || {});
+                    for (const p of directPages) {
+                        const ii = p?.imageinfo?.[0];
+                        if (ii && ii.url) return ii.url;
+                    }
+                }
+                const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=900&format=json&origin=*`;
+                const res = await fetch(apiUrl);
+                const data = await res.json();
+                const pages = Object.values(data?.query?.pages || {});
+                for (const p of pages) {
+                    const ii = p?.imageinfo?.[0];
+                    if (ii && (ii.thumburl || ii.url)) {
+                        return ii.thumburl || ii.url;
+                    }
+                }
+            } catch (e) {}
+            return null;
+        };
+
+        window.onCulturePhotoError = async function(imgEl) {
+            if (!imgEl) return;
+            const itemId = imgEl.dataset.itemId;
+            const list = (typeof CULTURE_DATA !== 'undefined') ? CULTURE_DATA : [];
+            const item = list.find(c => c.id === itemId);
+            if (!item) {
+                imgEl.style.display = 'none';
+                return;
+            }
+
+            const nextAttempt = parseInt(imgEl.dataset.attempt || '0', 10) + 1;
+            imgEl.dataset.attempt = String(nextAttempt);
+
+            if (item.photoUrls && nextAttempt < item.photoUrls.length) {
+                imgEl.src = item.photoUrls[nextAttempt];
+                return;
+            }
+
+            if (!imgEl.dataset.apiTried && item.wikiSearch) {
+                imgEl.dataset.apiTried = 'true';
+                const apiPhoto = await window.searchWikimediaCommonsFallback(item.wikiSearch);
+                if (apiPhoto) {
+                    window.RESOLVED_PHOTO_CACHE[itemId] = apiPhoto;
+                    imgEl.src = apiPhoto;
+                    return;
+                }
+            }
+
+            const loader = document.getElementById(`loader_${itemId}`);
+            if (loader) {
+                loader.innerHTML = `<span class="text-2xl mb-1">🏛️</span><span class="px-2 text-center text-forestDark">Зображення пам'ятки</span>`;
+            }
+            imgEl.style.display = 'none';
+        };
+    </script>
+    <style>
+        body {
+            background-color: #F6F4EC;
+            color: #212D26;
+            font-family: 'Montserrat', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mode-card {
+            background-color: #FAF9F4;
+            border: 1.5px solid #E7E3D7;
+            border-radius: 22px;
+            box-shadow: 0 4px 20px -4px rgba(36, 60, 46, 0.05);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .mode-card:hover {
+            transform: translateY(-3px);
+            border-color: #C7C1B0;
+            box-shadow: 0 12px 26px -6px rgba(36, 60, 46, 0.11);
+        }
+        .hv-btn {
+            transition: all 0.16s ease;
+        }
+        .hv-btn:active {
+            transform: scale(0.98);
+        }
+        .flashcard-scene {
+            perspective: 1100px;
+        }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            min-height: 290px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.36, 0.64, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flashcard-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 22px;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ВЕРХНЯ ПАНЕЛЬ НАВІГАЦІЇ ТА ПРОГРЕСУ -->
+    <header class="sticky top-0 z-30 bg-pageBg/90 backdrop-blur-md border-b border-cardBorder">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <button id="backHomeBtn" onclick="goHome()" class="hidden hv-btn bg-cardCream hover:bg-iconBox border border-cardBorder text-forest font-bold text-xs sm:text-sm px-3.5 py-2 rounded-[14px] flex items-center gap-1.5">
+                    <span>← До меню</span>
+                </button>
+                <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+                    <div class="w-9 h-9 rounded-[12px] bg-forest text-cardCream flex items-center justify-center font-extrabold text-sm shadow-sm">
+                        HV
+                    </div>
+                    <div>
+                        <div class="text-xs sm:text-sm font-extrabold text-forest leading-tight">@hist.viktoria</div>
+                        <div class="text-[11px] font-semibold text-muted leading-tight">Тема 4 НМТ • 1199–1340 рр.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-cardCream border border-cardBorder px-3 py-1.5 rounded-[14px] flex items-center gap-1.5 shadow-2xs">
+                    <span class="text-sm">✨</span>
+                    <span id="totalXpBadge" class="text-xs sm:text-sm font-extrabold text-forest">0 XP</span>
+                </div>
+                <div class="bg-forestBadgeBg border border-forest/15 px-3 py-1.5 rounded-[14px] flex items-center gap-1.5">
+                    <span class="text-sm">👑</span>
+                    <span id="rankBadge" class="text-xs font-bold text-forest">Дружинник</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНИЙ КОНТЕЙНЕР -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ЕКРАН 1: ГОЛОВНЕ МЕНЮ З 6 КАРТКАМИ -->
+        <section id="homeScreen" class="fade-in space-y-6">
+            <div class="bg-cardCream border border-cardBorder rounded-[22px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 bg-roseBadgeBg text-roseBadgeText text-xs font-extrabold px-3 py-1 rounded-full mb-2">
+                        <span>Програма НМТ • Тема 4 • Бойовий режим без підказок</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-forest tracking-tight">
+                        Галицько-Волинська держава (1199–1340 рр.)
+                    </h1>
+                    <p class="text-xs sm:text-sm text-muted mt-1 leading-relaxed">
+                        Обирай режим тренування: літописні уривки без маркерів, бліц по князях, реальні фото пам'яток культури з лупою, картографія, хронологічний батл чи флеш-картки.
+                    </p>
+                </div>
+                <div class="shrink-0 bg-pageBg border border-cardBorder rounded-[16px] px-4 py-3 text-center sm:text-right">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Пройдено модулів</div>
+                    <div id="completedModulesCount" class="text-lg font-extrabold text-forest mt-0.5">0 / 6</div>
+                    <button onclick="resetAllProgress()" class="text-[11px] font-semibold text-roseBadgeText hover:underline mt-1">
+                        Скинути XP
+                    </button>
+                </div>
+            </div>
+
+            <!-- СІТКА 6 КАРТОК -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                <!-- КАРТКА 1: ЛІТОПИСНІ ЦИТАТИ НМТ -->
+                <article onclick="startMode('quotes')" class="mode-card p-6 cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-5">
+                            <div class="w-12 h-12 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-2xl shadow-2xs">
+                                📜
+                            </div>
+                            <span class="bg-roseBadgeBg text-roseBadgeText text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                                17 завдань
+                            </span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2 mb-2.5">
+                            <span>📜 Літописні цитати НМТ</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                            Обов'язкові уривки з «Галицько-Волинського літопису» та хронік про Романа, Данила, Лева, Юрія I та Болеслава-Юрія II у форматі реального тесту без підказок.
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-6 border-t border-cardBorder flex items-center justify-between text-xs sm:text-sm font-extrabold text-forest">
+                        <span>+15 XP за правильну відповідь</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Розпочати →</span>
+                    </div>
+                </article>
+
+                <!-- КАРТКА 2: БЛІЦ: КНЯЗІ ТА ПОСТАТІ -->
+                <article onclick="startMode('princes')" class="mode-card p-6 cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-5">
+                            <div class="w-12 h-12 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-2xl shadow-2xs">
+                                👑
+                            </div>
+                            <span class="bg-forestBadgeBg text-forest text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                                18 завдань
+                            </span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2 mb-2.5">
+                            <span>👑 Бліц: Князі та постаті</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                            Усі обов'язкові постаті Теми 4: Роман Мстиславович, боярин Володислав Кормильчич, Данило і Василько Романовичі, Лев Данилович, Юрій I Львович, Андрій та Лев II, Юрій II Болеслав.
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-6 border-t border-cardBorder flex items-center justify-between text-xs sm:text-sm font-extrabold text-forest">
+                        <span>+15 XP за постать</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Розпочати →</span>
+                    </div>
+                </article>
+
+                <!-- КАРТКА 3: КУЛЬТУРА ТА ПАМ'ЯТКИ НМТ -->
+                <article onclick="startMode('culture')" class="mode-card p-6 cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-5">
+                            <div class="w-12 h-12 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-2xl shadow-2xs">
+                                🏛️
+                            </div>
+                            <span class="bg-roseBadgeBg text-roseBadgeText text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                                4 пам'ятки НМТ • Реальні фото
+                            </span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2 mb-2.5">
+                            <span>🏛️ Культура та пам'ятки НМТ</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                            Реальні фотографії 4 обов'язкових візуальних пам'яток Теми 4 НМТ із можливістю збільшення: Успенський собор у Володимирі, Храм Святого Пантелеймона у Галичі, Холмська та Дорогобузька ікони.
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-6 border-t border-cardBorder flex items-center justify-between text-xs sm:text-sm font-extrabold text-forest">
+                        <span>+20 XP за пам'ятку</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Розпочати →</span>
+                    </div>
+                </article>
+
+                <!-- КАРТКА 4: ТЕРМІНИ, СТАНИ ТА КАРТОГРАФІЯ -->
+                <article onclick="startMode('terms')" class="mode-card p-6 cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-5">
+                            <div class="w-12 h-12 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-2xl shadow-2xs">
+                                🧭
+                            </div>
+                            <span class="bg-forestBadgeBg text-forest text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                                11 завдань
+                            </span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2 mb-2.5">
+                            <span>🧭 Терміни, стани та картографія</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                            Обов'язкові поняття та карти Теми 4 НМТ: «боярська олігархія», баскаки, ярлик, «ординське ярмо», «король Русі», Галицька митрополія, Галич, Володимир, Холм, Львів, Дорогочин.
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-6 border-t border-cardBorder flex items-center justify-between text-xs sm:text-sm font-extrabold text-forest">
+                        <span>+15 XP за поняття</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Розпочати →</span>
+                    </div>
+                </article>
+
+                <!-- КАРТКА 5: ХРОНОЛОГІЧНИЙ БАТЛ -->
+                <article onclick="startMode('chrono')" class="mode-card p-6 cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-5">
+                            <div class="w-12 h-12 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-2xl shadow-2xs">
+                                ⏳
+                            </div>
+                            <span class="bg-roseBadgeBg text-roseBadgeText text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                                10 раундів • 40 подій
+                            </span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2 mb-2.5">
+                            <span>⏳ Хронологічний батл</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                            Встановлення хронологічної послідовності подій кінця XII — першої половини XIV ст. (1199–1340 рр.) у форматі завдань НМТ кліком по картках.
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-6 border-t border-cardBorder flex items-center justify-between text-xs sm:text-sm font-extrabold text-forest">
+                        <span>+30 XP за раунд</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Розпочати →</span>
+                    </div>
+                </article>
+
+                <!-- КАРТКА 6: ФЛЕШ-КАРТКИ ПАМ'ЯТІ -->
+                <article onclick="startMode('flashcards')" class="mode-card p-6 cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-5">
+                            <div class="w-12 h-12 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-2xl shadow-2xs">
+                                🗂️
+                            </div>
+                            <span class="bg-forestBadgeBg text-forest text-xs font-extrabold px-3.5 py-1.5 rounded-full">
+                                23 картки
+                            </span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-forest flex items-center gap-2 mb-2.5">
+                            <span>🗂️ Флеш-картки пам'яті</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                            Двосторонні картки з фільтрами за розділами Теми 4 (Дати, Князі, Культура, Терміни) та відстеженням вивчених фактів НМТ.
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-6 border-t border-cardBorder flex items-center justify-between text-xs sm:text-sm font-extrabold text-forest">
+                        <span>+10 XP за нову картку</span>
+                        <span class="group-hover:translate-x-1 transition-transform">Відкрити колоду →</span>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- ЕКРАН 2: РОБОЧА ЗОНА РЕЖИМІВ -->
+        <section id="workspaceScreen" class="hidden fade-in space-y-5">
+            <!-- Шапка активного режиму -->
+            <div class="bg-cardCream border border-cardBorder rounded-[20px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div id="modeHeaderIcon" class="w-11 h-11 rounded-[14px] bg-iconBox border border-cardBorder flex items-center justify-center text-xl">
+                        📜
+                    </div>
+                    <div>
+                        <h2 id="modeHeaderTitle" class="text-base sm:text-lg font-extrabold text-forest">Літописні цитати НМТ</h2>
+                        <p id="modeHeaderSubtitle" class="text-xs text-muted">Завдання 1 з 17</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <span id="sessionXpBadge" class="bg-goldSoft text-ink text-xs font-extrabold px-3 py-1.5 rounded-full">
+                        За сесію: +0 XP
+                    </span>
+                    <button onclick="goHome()" class="hv-btn bg-iconBox hover:bg-cardBorder text-forest text-xs font-bold px-3.5 py-2 rounded-[12px]">
+                        Завершити
+                    </button>
+                </div>
+            </div>
+
+            <!-- Прогрес-бар -->
+            <div class="w-full h-2.5 bg-cardBorder rounded-full overflow-hidden">
+                <div id="modeProgressBar" class="h-full bg-forest rounded-full transition-all duration-300" style="width: 5%"></div>
+            </div>
+
+            <!-- Динамічний контент активного модуля -->
+            <div id="modeContentArea"></div>
+        </section>
+
+        <!-- ЕКРАН 3: ПІДСУМКИ МОДУЛЯ -->
+        <section id="summaryScreen" class="hidden fade-in">
+            <div class="bg-cardCream border border-cardBorder rounded-[24px] p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
+                <div id="summaryEmoji" class="w-16 h-16 mx-auto rounded-[18px] bg-iconBox border border-cardBorder flex items-center justify-center text-3xl">
+                    🏆
+                </div>
+                <div>
+                    <span class="bg-forestBadgeBg text-forest text-xs font-extrabold px-3.5 py-1 rounded-full">
+                        Модуль завершено!
+                    </span>
+                    <h2 id="summaryTitle" class="text-xl sm:text-2xl font-extrabold text-forest mt-2">
+                        Чудовий результат у Темі 4!
+                    </h2>
+                    <p id="summaryDesc" class="text-xs sm:text-sm text-muted mt-1">
+                        Ти впевнено орієнтуєшся в історії Галицько-Волинської держави.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-pageBg border border-cardBorder rounded-[16px] p-3.5">
+                        <div class="text-[11px] font-bold text-muted uppercase">Правильно</div>
+                        <div id="summaryCorrect" class="text-lg sm:text-xl font-extrabold text-forest mt-0.5">0 / 0</div>
+                    </div>
+                    <div class="bg-pageBg border border-cardBorder rounded-[16px] p-3.5">
+                        <div class="text-[11px] font-bold text-muted uppercase">Зароблено</div>
+                        <div id="summaryXp" class="text-lg sm:text-xl font-extrabold text-goldAccent mt-0.5">+0 XP</div>
+                    </div>
+                    <div class="bg-pageBg border border-cardBorder rounded-[16px] p-3.5">
+                        <div class="text-[11px] font-bold text-muted uppercase">Рівень НМТ</div>
+                        <div id="summaryPercent" class="text-lg sm:text-xl font-extrabold text-forest mt-0.5">0%</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button id="restartModuleBtn" class="hv-btn bg-forest hover:bg-forestDark text-cardCream font-bold text-xs sm:text-sm px-5 py-3 rounded-[14px]">
+                        Пройти ще раз ↻
+                    </button>
+                    <button onclick="goHome()" class="hv-btn bg-iconBox hover:bg-cardBorder text-forest font-bold text-xs sm:text-sm px-5 py-3 rounded-[14px]">
+                        До всіх 6 режимів →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- МОДАЛЬНЕ ВІКНО ЗБІЛЬШЕННЯ ПАМ'ЯТКИ КУЛЬТУРИ (ЛУПА) -->
+    <div id="zoomModal" class="hidden fixed inset-0 z-50 bg-forestDark/80 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeZoomModal()">
+        <div class="bg-cardCream border border-cardBorder rounded-[24px] max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2">
+                <h3 id="zoomModalTitle" class="text-base sm:text-lg font-extrabold text-forest">Пам'ятка культури</h3>
+                <button onclick="closeZoomModal()" class="hv-btn w-9 h-9 rounded-[12px] bg-iconBox hover:bg-cardBorder text-forest font-extrabold flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+            <div id="zoomModalBody" class="bg-pageBg border border-cardBorder rounded-[18px] p-4 flex flex-col items-center justify-center space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- ФУТЕР -->
+    <footer class="border-t border-cardBorder py-4 text-center text-xs text-muted">
+        Інтерактивний тренажер підготовки до НМТ • <strong class="text-forest">@hist.viktoria</strong> • Виключно Тема 4 (1199–1340 рр.)
+    </footer>
+
+    <script>
+        /* =========================================================================
+           1. ДАНІ РЕЖИМУ 1: ЛІТОПИСНІ ЦИТАТИ НМТ (17 ЗАВДАНЬ)
+           ========================================================================= */
+        const QUOTES_DATA = [
+            {
+                quote: "«...По смерті ж великого князя Романа, вікопомного самодержця всеї Русі, який одолів усі поганські народи, мудрістю ума додержуючи заповідей Божих...»",
+                question: "Кого з правителів Галицько-Волинської держави літописець звеличує цими словами?",
+                options: ["Романа Мстиславовича", "Данила Романовича", "Лева Даниловича", "Юрія I Львовича"],
+                correct: 0,
+                explanation: "Саме Романа Мстиславовича (1199–1205 рр.) Галицько-Волинський літопис називає «вікопомним самодержцем всеї Русі» за об'єднання держави та перемоги над половцями."
+            },
+            {
+                quote: "«...Не дам отчини своєї поганим! ...О, лихіша лиха честь татарська! Данило Романович, що був князем великим, володів із братом своїм Руською землею, Києвом, і Володимиром, і Галичем, — нині сидить на колінах і холопом себе називає!...»",
+                question: "З якою подією в житті Данила Романовича пов'язаний цей літописний уривок?",
+                options: [
+                    "Поїздкою до столиці Золотої Орди — міста Сарай — для отримання ярлика у хана Батия (1245 р.)",
+                    "Коронацією в Дорогочині від папського легата Опізо (1253 р.)",
+                    "Битвою проти лицарів Добжинського ордену (1238 р.)",
+                    "Перемогою над угорсько-польським військом під Ярославом (1245 р.)"
+                ],
+                correct: 0,
+                explanation: "Наприкінці 1245 р. після ультиматуму Батия «Дай Галич!» Данило поїхав до Сарая, де формально визнав зверхність хана, щоб врятувати державу від нового розгрому."
+            },
+            {
+                quote: "«...Не гоже держати нашу отчину крижевникам-темпличам, яких зовуть соломоничами...»",
+                question: "Про яку подію 1238 року йдеться в цьому уривку з Галицько-Волинського літопису?",
+                options: [
+                    "Розгром князем Данилом Романовичем німецьких лицарів Добжинського ордену під Дорогочином",
+                    "Оборону Києва від монгольських військ хана Батия",
+                    "Укладення Спішської угоди між Польщею та Угорщиною",
+                    "Спільний похід Лева Даниловича з ординцями на Польщу"
+                ],
+                correct: 0,
+                explanation: "У 1238 р. Данило Романович вигнав хрестоносців Добжинського ордену («крижевників-темпличів») із прикордонного Дорогочина."
+            },
+            {
+                quote: "«...Король [Угорський] послав воєводу Фільнія з великою силою... І зійшлися війська біля міста Ярослава на ріці Сяні...»",
+                question: "Яким був результат битви, описаної в літописі?",
+                options: [
+                    "Вирішальна перемога Данила і Василька Романовичів (1245 р.), що остаточно припинила боярську смуту",
+                    "Поразка русько-половецького війська від монголів",
+                    "Загибель Романа Мстиславовича в сутичці з поляками",
+                    "Захоплення Львова польським королем Казимиром III"
+                ],
+                correct: 0,
+                explanation: "У серпні 1245 р. під Ярославом війська Романовичів розгромили угорсько-польсько-боярську коаліцію на чолі з Ростиславом Михайловичем і воєводою Фільнієм."
+            },
+            {
+                quote: "«...Прислав Папа послів достойних, що принесли вінець, і скіпетр, і корону, які означають королівський сан...»",
+                question: "Де і коли відбулася подія, згадана в цьому уривку?",
+                options: ["У Дорогочині в 1253 році", "У Галичі в 1199 році", "У Холмі в 1237 році", "У Володимирі в 1301 році"],
+                correct: 0,
+                explanation: "У 1253 р. в місті Дорогочині легат Папи Римського Іннокентія IV абат Опізо коронував Данила Романовича королівською короною."
+            },
+            {
+                quote: "«...Володислав же вокняжився в Галичі, сів на столі княжому... І була велика смута в землі Галицькій...»",
+                question: "Чим унікальна подія 1213 року, описана в літописі?",
+                options: [
+                    "Єдиний випадок в історії Русі, коли князівський престол посів не представник династії Рюриковичів, а боярин (Володислав Кормильчич)",
+                    "Перше обрання князя на загальнонародному вічі в Києві",
+                    "Передача влади в Галичі литовському князю Любарту",
+                    "Коронація галицького князя імператором Візантії"
+                ],
+                correct: 0,
+                explanation: "У 1213 р. лідер галицьких бояр Володислав Кормильчич проголосив себе галицьким князем — це безпрецедентний випадок узурпації княжого столу боярином."
+            },
+            {
+                quote: "«...Прийшов Бурундай, безбожний і злий, і сказав Данилові: “Якщо ви мої мирники, то розкидайте всі городи свої!”...»",
+                question: "Які наслідки мав ультиматум ординського темника Бурундая у 1259 році?",
+                options: [
+                    "Князі Данило і Василько були змушені розібрати оборонні укріплення Данилова, Стіжка, Львова, Кременця, Луцька",
+                    "Монгольське військо було вщент розбите під Луцьком",
+                    "Галицько-Волинська держава остаточно звільнилася від сплати данини Орді",
+                    "Бурундай передав Київ під управління Лева Даниловича"
+                ],
+                correct: 0,
+                explanation: "У 1259 р. величезна орда темника Бурундая змусила Романовичів зруйнувати укріплення більшості міст, щоб позбавити їх здатності до опору."
+            },
+            {
+                quote: "«...Князь же Данило, побачивши, що місце гарне і лісисте... збудував город на ім'я Холм, і прикрасив його іконами, принесеними з Києва та Овруча...»",
+                question: "Яку роль відігравало місто Холм за часів правління Данила Романовича?",
+                options: [
+                    "Стало новою, добре укріпленою столицею та резиденцією князя, захищеною від боярських змов",
+                    "Було головним морським портом на узбережжі Чорного моря",
+                    "Стало центром першої православної митрополії в 1303 році",
+                    "Було місцем укладення Спішської угоди"
+                ],
+                correct: 0,
+                explanation: "Близько 1237 р. Данило заснував місто Холм (Забужжя) і переніс туди свою столицю, подалі від свавільного галицького боярства."
+            },
+            {
+                quote: "«...І загорівся Холм... і полум'я було таке велике, що з усієї землі заграву було видно, і навіть зі Львова дивлячись було видно по белзьких полях...»",
+                question: "Яка історична першість пов'язана з цією літописною згадкою під 1256 роком?",
+                options: [
+                    "Перша письмова згадка про місто Львів у Галицько-Волинському літописі",
+                    "Заснування Львівського університету",
+                    "Надання Львову магдебурзького права",
+                    "Перенесення до Львова митрополичої кафедри"
+                ],
+                correct: 0,
+                explanation: "Під 1256 роком у Галицько-Волинському літописі під час опису великої пожежі в Холмі вперше згадано місто Львів."
+            },
+            {
+                quote: "«...Був же він книжник великий і філософ, якого не було у всій землі і після нього не буде... Списав багато книг і роздав церквам...»",
+                question: "Кого з волинських князів (племінника Данила Романовича) літописець наділив такою характеристикою?",
+                options: [
+                    "Володимира Васильковича",
+                    "Юрія II Болеслава",
+                    "Мстислава Удатного",
+                    "Андрія Юрійовича"
+                ],
+                correct: 0,
+                explanation: "Волинський князь Володимир Василькович (1269–1288 рр.) увійшов в історію як «книжник і філософ», меценат літописання та будівничий оборонних веж."
+            },
+            {
+                quote: "«...Сей же князь Лев... переніс престол свій у город Львів і приєднав до держави своєї частину землі Угорської (Закарпаття) та землю Люблінську...»",
+                question: "У які роки правив князь, про якого йдеться в уривку?",
+                options: ["1264–1301 рр.", "1199–1205 рр.", "1301–1308 рр.", "1325–1340 рр."],
+                correct: 0,
+                explanation: "Лев Данилович правив у 1264–1301 рр., переніс столицю до Львова та розширив межі держави за рахунок частини Закарпаття (з Мукачевом) і Люблінської землі."
+            },
+            {
+                quote: "«...Юрій, Божою милістю король Русі, князь Володимирії... Домігся у патріарха константинопольського створення окремої митрополії...»",
+                question: "У якому році було засновано окрему Галицьку православну митрополію за ініціативою Юрія I Львовича?",
+                options: ["1303 р.", "1199 р.", "1253 р.", "1340 р."],
+                correct: 0,
+                explanation: "У 1303 р. константинопольський патріарх Афанасій I заснував Галицьку митрополію; першим митрополитом став Ніфонт."
+            },
+            {
+                quote: "«...Два останні руські князі-схизматики, які були для нас міцним щитом від жорстокого народу татарського, зійшли з цього світу...»",
+                question: "Про яких братів-співправителів повідомляв польський король Владислав Локетек Папі Римському в 1323 році?",
+                options: [
+                    "Андрія та Лева II Юрійовичів",
+                    "Данила та Василька Романовичів",
+                    "Аскольда та Діра",
+                    "Бориса та Гліба"
+                ],
+                correct: 0,
+                explanation: "У 1323 р. за нез'ясованих обставин (імовірно, у боротьбі з ординцями або литовцями) загинули сини Юрія I — Андрій та Лев II, на яких обірвалася чоловіча лінія Романовичів."
+            },
+            {
+                quote: "«...Бояри ж галицькі, не стерпівши його утисків і протегування чужоземцям-німцям та чехам, подали йому отруту в напої...»",
+                question: "Чиє правління завершилося трагічною подією 1340 року, описаною в хроніці?",
+                options: [
+                    "Юрія II Болеслава",
+                    "Романа Мстиславовича",
+                    "Володислава Кормильчича",
+                    "Юрія I Львовича"
+                ],
+                correct: 0,
+                explanation: "У 1340 р. бояри отруїли останнього князя Галицько-Волинської держави Юрія II Болеслава (Тройденовича), що відкрило шлях сусіднім державам до поділу її земель."
+            },
+            {
+                quote: "«...Не дамо посісти стіл галицький нікому, окрім нашого вихованця королевича Коломана, як ми домовилися на з'їзді у Спіші...»",
+                question: "Між якими державами було укладено Спішську угоду 1214 року про поділ Галицько-Волинської держави?",
+                options: [
+                    "Польщею та Угорщиною",
+                    "Великим князівством Литовським та Тевтонським орденом",
+                    "Золотою Ордою та Візантією",
+                    "Чехією та Молдавією"
+                ],
+                correct: 0,
+                explanation: "За Спішською угодою 1214 р. польський князь Лешко Білий та угорський король Андраш II поділили землі держави, посадивши в Галичі 5-річного угорського королевича Коломана."
+            },
+            {
+                quote: "«...І сказав Данило воєводі Дмитру: “Доручаю тобі оборону стольного града Києва від безбожного Батия...”»",
+                question: "Коли відбулася героїчна оборона Києва воєводою галицько-волинського князя Данила Романовича?",
+                options: ["У 1240 році", "У 1223 році", "У 1238 році", "У 1245 році"],
+                correct: 0,
+                explanation: "Восени 1240 р. Київ належав Данилові Романовичу, і обороною міста проти військ Батия керував його тисяцький (воєвода) Дмитро."
+            },
+            {
+                quote: "«...Не можна, розбивши бджіл, не їсти меду...» — так радили бояри Жирослав і Судислав...",
+                question: "Яке явище внутрішнього життя Галицько-Волинської держави ілюструє цей афоризм з літопису?",
+                options: [
+                    "Свавілля боярської олігархії, яка прагнула знищити князівську владу та привласнити державні землі",
+                    "Розвиток бортництва та торгівлі медом із Візантією",
+                    "Мирні переговори Данила Романовича з половцями",
+                    "Повстання міщан Львова проти магістрату"
+                ],
+                correct: 0,
+                explanation: "Так галицькі бояри виправдовували необхідність вигнання або знищення князів Романовичів після смерті Романа Мстиславовича."
+            }
+        ];
+
+        /* =========================================================================
+           2. ДАНІ РЕЖИМУ 2: БЛІЦ: КНЯЗІ ТА ПОСТАТІ ТЕМИ 4 (18 ЗАВДАНЬ)
+           ========================================================================= */
+        const PRINCES_DATA = [
+            {
+                question: "Яке ключове державотворче рішення здійснив Роман Мстиславович у 1199 році?",
+                options: [
+                    "Об'єднав Волинське та Галицьке князівства в єдину Галицько-Волинську державу",
+                    "Переніс столицю держави до новозбудованого Львова",
+                    "Прийняв королівську корону від Папи Римського в Дорогочині",
+                    "Заснував окрему Галицьку православну митрополію"
+                ],
+                correct: 0,
+                explanation: "У 1199 р. після смерті бездітного галицького князя Володимира Ярославовича волинський князь Роман Мстиславович об'єднав обидва князівства."
+            },
+            {
+                question: "Як Роман Мстиславович боровся з галицькою боярською олігархією?",
+                options: [
+                    "Жорстко придушував змови, конфісковував маєтки та виганяв непокірних бояр (Кормильчичів)",
+                    "Передав боярам усю судову та податкову владу в Галичі",
+                    "Скликав першу боярську думу для обмеження власної влади",
+                    "Добровільно зрікся галицького престолу на користь бояр"
+                ],
+                correct: 0,
+                explanation: "Роман спирався на волинських бояр і міщан, а свавільних галицьких бояр суворо карав (відомий його вислів: «Не почавивши бджіл, меду не їсти»)."
+            },
+            {
+                question: "Який проєкт реформування політичного устрою Русі запропонував Роман Мстиславович іншим руським князям?",
+                options: [
+                    "«Проєкт доброго порядку» — припинення усобиць та обрання великого київського князя шістьма наймогутнішими князями",
+                    "Передачу Києва під протекторат Угорського королівства",
+                    "Поділ Русі на 20 незалежних міст-республік",
+                    "Запровадження спадкової монархії за візантійським зразком із центром у Холмі"
+                ],
+                correct: 0,
+                explanation: "Оволодівши Києвом (1202–1204 рр.), Роман запропонував «проєкт доброго порядку» для припинення князівських міжусобиць і спільної оборони від половців."
+            },
+            {
+                question: "Чим увійшов в історію галицький боярин Володислав Кормильчич?",
+                options: [
+                    "У 1213 р. проголосив себе князем у Галичі, ставши єдиним боярином на княжому престолі в історії Русі",
+                    "Очолював оборону Києва від монголів у 1240 році",
+                    "Був першим митрополитом Галицької митрополії у 1303 році",
+                    "Очолював руську дружину в битві під Дорогочином"
+                ],
+                correct: 0,
+                explanation: "Вокняжіння боярина Володислава Кормильчича в 1213 р. викликало обурення сусідніх монархів і спровокувало польсько-угорську інтервенцію (Спішську угоду 1214 р.)."
+            },
+            {
+                question: "Яку роль відіграв князь Мстислав Удатний в історії Галицько-Волинської держави?",
+                options: [
+                    "Вигнав угорців із Галича, видав доньку Анну за Данила Романовича та брав участь у битві на річці Калці (1223 р.)",
+                    "Зруйнував укріплення галицьких міст за наказом хана Батия",
+                    "Приєднав до Галичини частину Закарпаття та Люблінську землю",
+                    "Підписав Кревську унію"
+                ],
+                correct: 0,
+                explanation: "Мстислав Удатний допоміг визволити Галич від угорської окупації та став тестем і союзником молодого Данила Романовича."
+            },
+            {
+                question: "Яка подія 1238 року стала вирішальною для відновлення єдності Галицько-Волинської держави?",
+                options: [
+                    "Оволодіння Данилом Романовичем Галичем за підтримки міщан, що поклало край 33-річній роздробленості",
+                    "Підписання вічного миру з Золотою Ордою",
+                    "Обрання Данила великим князем литовським",
+                    "Заснування Галицької митрополії"
+                ],
+                correct: 0,
+                explanation: "У 1238 р. Данило за підтримки галицьких міщан повернув Галич під владу династії Романовичів, об'єднавши державу разом із братом Васильком."
+            },
+            {
+                question: "Яке значення мала перемога Данила та Василька Романовичів у битві під Ярославом (1245 р.)?",
+                options: [
+                    "Остаточний розгром галицьких бояр-заколотників та їхніх угорсько-польських союзників, утвердження єдності держави",
+                    "Звільнення Києва від влади ординських баскаків",
+                    "Приєднання Волині до складу Польського королівства",
+                    "Початок будівництва Успенського собору у Володимирі"
+                ],
+                correct: 0,
+                explanation: "Битва під Ярославом (17 серпня 1245 р.) остаточно зламала опір галицької боярської опозиції та поклала край втручанню Угорщини й Польщі."
+            },
+            {
+                question: "Якою була головна мета прийняття Данилом Романовичем королівської корони від Папи Римського Іннокентія IV у 1253 р.?",
+                options: [
+                    "Сподівання отримати допомогу західноєвропейських держав у хрестовому поході проти Золотої Орди та зміцнення міжнародного авторитету",
+                    "Намір ліквідувати православну церкву в Галичині та Волині",
+                    "Бажання передати престол угорському королевичу Коломану",
+                    "Укладення військового союзу з ханом Батиєм проти Польщі"
+                ],
+                correct: 0,
+                explanation: "Данило прагнув створити антиординську коаліцію європейських держав і піднести статус своєї держави до рівня європейських королівств."
+            },
+            {
+                question: "Які два відомі міста заснував князь Данило Романович?",
+                options: [
+                    "Холм та Львів (названий на честь сина Лева)",
+                    "Київ та Чернігів",
+                    "Переяслав та Новгород-Сіверський",
+                    "Острог та Кам'янець-Подільський"
+                ],
+                correct: 0,
+                explanation: "Данило Романович заснував нову столицю — місто Холм (бл. 1237 р.) — та місто Львів (перша згадка в літописі під 1256 р.)."
+            },
+            {
+                question: "Яку роль відігравав Василько Романович у системі управління Галицько-Волинською державою?",
+                options: [
+                    "Був вірним співправителем брата Данила, княжив на Волині (з центром у Володимирі) та підтримував усі його походи",
+                    "Очолював боярську опозицію проти Данила в Галичі",
+                    "Перейшов на службу до тевтонських лицарів у Пруссії",
+                    "Був першим галицьким митрополитом"
+                ],
+                correct: 0,
+                explanation: "Данило і Василько правили як дуумвірат: Данило тримав Галичину, а Василько — Волинь, діючи в повній згоді."
+            },
+            {
+                question: "Чим уславився тисяцький (воєвода) Дмитро, призначений Данилом Романовичем?",
+                options: [
+                    "Очолював героїчну оборону Києва під час штурму міста військами хана Батия восени 1240 року",
+                    "Командував флотським десантом на Константинополь",
+                    "Очолив повстання бояр проти Юрія II Болеслава",
+                    "Склав першу редакцію «Руської правди»"
+                ],
+                correct: 0,
+                explanation: "Восени 1240 р. воєвода Дмитро керував обороною Києва. За мужність пораненому Дмитру хан Батий зберіг життя."
+            },
+            {
+                question: "Які територіальні надбання здійснив князь Лев Данилович?",
+                options: [
+                    "Приєднав частину Закарпаття (з містом Мукачево) та Люблінську землю",
+                    "Приєднав Кримський півострів та Північне Причорномор'я",
+                    "Завоював Смоленське та Полоцьке князівства",
+                    "Повернув під владу Галича Новгород і Псков"
+                ],
+                correct: 0,
+                explanation: "Лев Данилович переніс столицю до Львова, підтримував активну зовнішню політику, приєднав частину Закарпаття (бл. 1280 р.) та Люблінську землю (бл. 1292 р.)."
+            },
+            {
+                question: "Чим прославився волинський князь Володимир Василькович?",
+                options: [
+                    "Відомий у літописі як «книжник великий і філософ», розбудовував міста та укріплення Волині (Кам'янецьку вежу)",
+                    "Коронувався у Дорогочині в 1253 році",
+                    "Уклав Спішську угоду з Польщею",
+                    "Знищив Хозарський каганат"
+                ],
+                correct: 0,
+                explanation: "Володимир Василькович активно розвивав книгописання, будував храми й оборонні вежі-донжони на Волині."
+            },
+            {
+                question: "Які два головні досягнення характеризують правління Юрія I Львовича?",
+                options: [
+                    "Відновлення королівського титулу («Король Русі, князь Володимирії») та заснування окремої Галицької митрополії (1303 р.)",
+                    "Перемога в битві на річці Калці та зруйнування Сарая",
+                    "Зведення Успенського собору у Володимирі та Золотих воріт",
+                    "Об'єднання Галичини та Волині після смерті Ярослава Осмомисла"
+                ],
+                correct: 0,
+                explanation: "Юрій I Львович знову об'єднав усі землі держави, переніс столицю до Володимира, носив титул «Король Русі» і домігся створення Галицької митрополії в 1303 р."
+            },
+            {
+                question: "Чим важливе правління братів Андрія та Лева II Юрійовичів в історії Галицько-Волинської держави?",
+                options: [
+                    "Були останніми правителями з чоловічої лінії роду Романовичів, стримували ординську експансію («щит Європи»)",
+                    "Заснували місто Львів та збудували церкву св. Пантелеймона",
+                    "Приєднали Галичину до Великого князівства Литовського",
+                    "Підписали Кревську унію"
+                ],
+                correct: 0,
+                explanation: "Андрій (правив на Волині) та Лев II (у Галичині) підтримували союз із Тевтонським орденом і Польщею проти Орди; з їхньою смертю в 1323 р. обірвалася чоловіча лінія Романовичів."
+            },
+            {
+                question: "Чим завершилося правління останнього князя Галицько-Волинської держави Юрія II Болеслава?",
+                options: [
+                    "Був отруєний галицькими боярами у Володимирі в 1340 р. через протегування іноземцям та спроби обмежити боярське свавілля",
+                    "Очолив похід на Константинополь у 1330 році",
+                    "Переніс столицю держави до Києва",
+                    "Уклав Люблінську унію"
+                ],
+                correct: 0,
+                explanation: "Мазовецький княжич Болеслав Тройденович (по материнській лінії — онук Юрія I Львовича) прийняв православ'я під ім'ям Юрій II; отруєний боярами у Володимирі 1340 р."
+            },
+            {
+                question: "Хто був проголошений правителем Волині та Галичини відразу після отруєння Юрія II Болеслава у 1340 році?",
+                options: [
+                    "Литовський князь Любарт Гедимінович (зять Андрія Юрійовича)",
+                    "Московський князь Іван Калита",
+                    "Угорський король Андраш II",
+                    "Польський князь Лешко Білий"
+                ],
+                correct: 0,
+                explanation: "Після смерті Юрія II Болеслава бояри запросили на престол литовського князя Любарта, який закріпився на Волині (Луцький замок Любарта), тоді як за Галичину розгорнулася війна."
+            },
+            {
+                question: "Хто такий Бурундай, згаданий у Галицько-Волинському літописі під 1259 роком?",
+                options: [
+                    "Ординський воєначальник (темник), який примусив Данила і Василька зруйнувати оборонні укріплення своїх міст",
+                    "Папський легат, який коронував Данила у Дорогочині",
+                    "Магістр Добжинського лицарського ордену",
+                    "Перший митрополит Галицької митрополії"
+                ],
+                correct: 0,
+                explanation: "У 1259 р. темник Бурундай прийшов із величезним військом і змусив Романовичів розкидати оборонні стіни міст, послабивши обороноздатність держави."
+            }
+        ];
+
+        /* =========================================================================
+           3. ДАНІ РЕЖИМУ 3: КУЛЬТУРА ТА ПАМ'ЯТКИ НМТ (4 ОБОВ'ЯЗКОВІ ПАМ'ЯТКИ)
+           ========================================================================= */
+        const CULTURE_DATA = [
+            {
+                id: "uspensky_volodymyr",
+                name: "Успенський собор у Володимирі (1160 р.)",
+                title: "Архітектура Волині • 1160 р.",
+                wikiSearch: "Dormition Cathedral Volodymyr",
+                photoUrls: [
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Uspensky_Sobor_Volodymyr-Volynskyi_01.jpg/960px-Uspensky_Sobor_Volodymyr-Volynskyi_01.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Volodymyr-Volynskyi_Uspensky_Cathedral_2012.jpg/960px-Volodymyr-Volynskyi_Uspensky_Cathedral_2012.jpg"
+                ],
+                markers: ["1160 р.", "Князь Мстислав Ізяславович", "Шестистовпний однобанний храм", "Усипальниця волинських князів"],
+                description: "Успенський (Мстиславів) собор у Володимирі збудований у 1160 р. волинським князем Мстиславом Ізяславовичем. Єдиний храм часів Київської Русі на Волині, що зберігся до наших днів; був кафедральним собором і усипальницею князів."
+            },
+            {
+                id: "panteleimon_halych",
+                name: "Храм Святого Пантелеймона у Галичі (кін. XII ст.)",
+                title: "Архітектура Галичини • Кін. XII ст.",
+                wikiSearch: "Saint Pantaleon Church Shevchenkove Halych",
+                photoUrls: [
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Church_of_St._Pantaleon%2C_Shevchenkove_2015.jpg/960px-Church_of_St._Pantaleon%2C_Shevchenkove_2015.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/St._Panteleimon_Church_in_Shevchenkove_02.jpg/960px-St._Panteleimon_Church_in_Shevchenkove_02.jpg"
+                ],
+                markers: ["Кінець XII ст.", "Білокам'яна кладка", "Перспективний романський портал", "с. Шевченкове біля Галича"],
+                description: "Храм Святого Пантелеймона (поблизу Галича, сучасне с. Шевченкове) — єдиний уцілілий білокам'яний храм Галицького князівства кінця XII ст., зведений за князя Романа Мстиславовича. Поєднує давньоруську хрестово-купольну традицію та елементи романського стилю."
+            },
+            {
+                id: "kholm_icon",
+                name: "Холмська ікона Божої Матері (XI ст.)",
+                title: "Іконопис • XI ст. (реліквія м. Холма)",
+                wikiSearch: "Kholm Icon of the Mother of God",
+                photoUrls: [
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Kholm_Theotokos.jpg/800px-Kholm_Theotokos.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/4/45/Kholm_Theotokos.jpg"
+                ],
+                markers: ["XI ст.", "Візантійська школа", "Тип Одигітрія", "Принесена Данилом у Холм"],
+                description: "Холмська ікона Божої Матері (XI ст.) — одна з найдавніших святинь Русі-України, написана у Візантії на кипарисових дошках. Князь Данило Романович привіз її до своєї нової столиці — міста Холма. Нині зберігається в Музеї волинської ікони у Луцьку."
+            },
+            {
+                id: "dorohobuzh_icon",
+                name: "Дорогобузька ікона Богородиці (XIII ст.)",
+                title: "Волинський іконопис • XIII ст.",
+                wikiSearch: "File:Дорогобузька ікона Богородиці Одигітрії.jpg",
+                photoUrls: [
+                    "https://commons.wikimedia.org/wiki/Special:FilePath/%D0%94%D0%BE%D1%80%D0%BE%D0%B3%D0%BE%D0%B1%D1%83%D0%B7%D1%8C%D0%BA%D0%B0_%D1%96%D0%BA%D0%BE%D0%BD%D0%B0_%D0%91%D0%BE%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D1%86%D1%96_%D0%9E%D0%B4%D0%B8%D0%B3%D1%96%D1%82%D1%80%D1%96%D1%97.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/6/64/Dorogobuzh_Theotokos.jpg"
+                ],
+                markers: ["Остання третина XIII ст.", "Волинська школа іконопису", "Тип Одигітрія", "м. Дорогобуж на Волині"],
+                description: "Дорогобузька ікона Богородиці Одигітрії (XIII ст.) походить з Успенської церкви міста Дорогобужа на Волині. Визначна пам'ятка волинської школи іконопису доби Галицько-Волинської держави (нині в Рівненському обласному краєзнавчому музеї)."
+            }
+        ];
+
+        const CULTURE_QUIZ_DATA = [
+            {
+                cultureId: "uspensky_volodymyr",
+                question: "Укажіть назву та час спорудження зображеної на фото пам'ятки архітектури:",
+                options: [
+                    "Успенський собор у Володимирі (1160 р.)",
+                    "Храм Святого Пантелеймона у Галичі (кін. XII ст.)",
+                    "Софійський собор у Києві (XI ст.)",
+                    "Спасо-Преображенський собор у Чернігові (XI ст.)"
+                ],
+                correct: 0,
+                explanation: "На фото — Успенський собор у Володимирі, збудований у 1160 р. князем Мстиславом Ізяславовичем; головний храм та князівська усипальниця Волинської землі."
+            },
+            {
+                cultureId: "panteleimon_halych",
+                question: "Яка пам'ятка архітектури Галицько-Волинської держави зображена на фотографії?",
+                options: [
+                    "Храм Святого Пантелеймона у Галичі (кін. XII ст.)",
+                    "Успенський собор у Володимирі (1160 р.)",
+                    "П'ятницька церква у Чернігові (кін. XII — поч. XIII ст.)",
+                    "Десятинна церква у Києві (989–996 рр.)"
+                ],
+                correct: 0,
+                explanation: "Храм Святого Пантелеймона у Галичі (кін. XII ст.) — єдина збережена пам'ятка білокам'яної монументальної архітектури Галицької землі з романськими порталами."
+            },
+            {
+                cultureId: "kholm_icon",
+                question: "Укажіть назву зображеної святині, яку князь Данило Романович привіз для оздоблення своєї нової столиці:",
+                options: [
+                    "Холмська ікона Божої Матері (XI ст.)",
+                    "Дорогобузька ікона Богородиці (XIII ст.)",
+                    "Вишгородська ікона Божої Матері (XII ст.)",
+                    "Свенська ікона Богородиці (XIII ст.)"
+                ],
+                correct: 0,
+                explanation: "Холмська ікона Божої Матері (XI ст.) — візантійська реліквія, якою Данило Романович прикрасив засноване ним місто Холм."
+            },
+            {
+                cultureId: "dorohobuzh_icon",
+                question: "Яка пам'ятка волинської школи іконопису доби Галицько-Волинської держави зображена на фото?",
+                options: [
+                    "Дорогобузька ікона Богородиці (XIII ст.)",
+                    "Холмська ікона Божої Матері (XI ст.)",
+                    "Мозаїка Богоматері Оранти із Софії Київської",
+                    "Мініатюра з Остромирового Євангелія (1056–1057 рр.)"
+                ],
+                correct: 0,
+                explanation: "Дорогобузька ікона Богородиці (XIII ст.) — шедевр волинського іконопису типу Одигітрія з міста Дорогобужа."
+            }
+        ];
+
+        /* =========================================================================
+           4. ДАНІ РЕЖИМУ 4: ТЕРМІНИ, СТАНИ ТА КАРТОГРАФІЯ (11 ЗАВДАНЬ ПРОГРАМИ НМТ)
+           ========================================================================= */
+        const TERMS_DATA = [
+            {
+                question: "Що означає поняття «боярська олігархія» в історії Галицько-Волинської держави?",
+                options: [
+                    "Правління верхівки багатих і впливових землевласників-бояр, які обмежували князівську владу та вступали у змови з сусідніми монархами",
+                    "Влада виборних міських голів у містах із магдебурзьким правом",
+                    "Система збору данини ординськими баскаками",
+                    "Військовий союз галицьких князів із хрестоносцями"
+                ],
+                correct: 0,
+                explanation: "У Галицькій землі бояри сформувалися на основі місцевої племінної знаті, мали величезні земельні володіння та власні дружини, через що постійно протистояли князям."
+            },
+            {
+                question: "Які функції виконував ординський баскак на підвладних Золотій Орді землях у XIII ст.?",
+                options: [
+                    "Намісник хана Золотої Орди, який контролював місцеву владу, проводив переписи населення та збирав данину («вихід»)",
+                    "Голова міського суду в містах із магдебурзьким правом",
+                    "Командувач князівської дружини під час облоги фортеці",
+                    "Посол Папи Римського при дворі Данила Романовича"
+                ],
+                correct: 0,
+                explanation: "Баскаки — ханські намісники з військовими загонами, які стежили за лояльністю князів і збором данини."
+            },
+            {
+                question: "Що таке «ярлик» у відносинах руських князів із ханами Золотої Орди?",
+                options: [
+                    "Ханська грамота, що давала руському князеві право на правління у своєму князівстві в обмін на визнання зверхності Орди та сплату данини",
+                    "Податок на утримання православних монастирів",
+                    "Договір про безмитну торгівлю між Львовом і Краковом",
+                    "Лицарський титул, наданий Папою Римським"
+                ],
+                correct: 0,
+                explanation: "Наприкінці 1245 р. Данило Романович поїхав до хана Батия в Сарай і отримав ярлик на княжіння, щоб уберегти землі від нового вторгнення."
+            },
+            {
+                question: "Яке значення мало утворення окремої Галицької православної митрополії у 1303 році?",
+                options: [
+                    "Зміцнювало незалежність Галицько-Волинської держави та підносило авторитет короля Юрія I Львовича, об'єднавши 6 західноруських єпархій",
+                    "Означало перехід Галичини та Волині в підпорядкування Папі Римському",
+                    "Призвело до ліквідації всіх монастирів на Волині",
+                    "Перенесло резиденцію митрополита з Галича до Сарая"
+                ],
+                correct: 0,
+                explanation: "У 1303 р. константинопольський патріарх Афанасій I заснував Галицьку митрополію (6 єпархій); першим митрополитом став Ніфонт."
+            },
+            {
+                question: "Які дві ключові події правління Данила Романовича пов'язані з містом Дорогочин на Західному Бузі?",
+                options: [
+                    "Розгром лицарів Добжинського ордену (1238 р.) та коронація Данила королівською короною (1253 р.)",
+                    "Битва проти монголів (1223 р.) та Спішська угода (1214 р.)",
+                    "Заснування Галицької митрополії (1303 р.) та отруєння Юрія II Болеслава (1340 р.)",
+                    "Зведення Успенського собору (1160 р.) та оборона Києва (1240 р.)"
+                ],
+                correct: 0,
+                explanation: "Дорогочин (на річці Західний Буг) — важлива картографічна точка Теми 4 НМТ: тут Данило переміг хрестоносців у 1238 р. та прийняв корону в 1253 р."
+            },
+            {
+                question: "Укажіть правильну послідовність перенесення головних столиць / резиденцій правителів Галицько-Волинської держави:",
+                options: [
+                    "Галич (Роман) → Холм (Данило) → Львів (Лев Данилович) → Володимир (Юрій I Львович)",
+                    "Київ → Чернігів → Переяслав → Львів",
+                    "Львів → Галич → Острог → Луцьк",
+                    "Володимир → Дорогочин → Сарай → Галич"
+                ],
+                correct: 0,
+                explanation: "За Романа столицею був Галич, за Данила — укріплений Холм, за Лева Даниловича — Львів, а за Юрія I Львовича — Володимир."
+            },
+            {
+                question: "Які дві прикордонні території приєднав до Галицько-Волинської держави князь Лев Данилович наприкінці XIII ст.?",
+                options: [
+                    "Частину Закарпаття (з м. Мукачево) та Люблінську землю",
+                    "Кримський півострів та Північне Приазов'я",
+                    "Новгородську та Псковську землі",
+                    "Полоцьке та Смоленське князівства"
+                ],
+                correct: 0,
+                explanation: "На карті правління Лева Даниловича (1264–1301 рр.) держава досягає найбільших розмірів завдяки приєднанню Закарпаття та Люблінщини."
+            },
+            {
+                question: "Яку політичну позицію традиційно займали міщани Галицько-Волинської держави у протистоянні князів і бояр?",
+                options: [
+                    "Підтримували сильну князівську владу, оскільки були зацікавлені в захисті від боярського свавілля та безпечній торгівлі",
+                    "Завжди виступали на боці угорських загарбників",
+                    "Вимагали ліквідації всіх ремісничих цехів і торгів",
+                    "Закликали хана Батия зруйнувати міські укріплення"
+                ],
+                correct: 0,
+                explanation: "Саме міщани Галича у 1238 р. відкрили ворота Данилу Романовичу («Се єсть державець наш, Богом даний!»)."
+            },
+            {
+                question: "Яким був головний зміст Спішської угоди, укладеної 1214 року в місті Спіш?",
+                options: [
+                    "Змова Польщі та Угорщини про поділ земель Галицько-Волинської держави та вокняжіння в Галичі угорського королевича Коломана",
+                    "Союз Данила Романовича з литовським князем Міндовгом",
+                    "Мирний договір між Юрієм I Львовичем і Тевтонським орденом",
+                    "Поділ спадщини Ярослава Мудрого між його синами"
+                ],
+                correct: 0,
+                explanation: "Спішська угода закріпила іноземну окупацію Галичини та Волині в період боярської смути після загибелі Романа Мстиславовича."
+            },
+            {
+                question: "Хто з правителів Галицько-Волинської держави мав офіційний титул «Король Русі» (Rex Russiae)?",
+                options: [
+                    "Данило Романович (з 1253 р.) та його онук Юрій I Львович (1301–1308 рр.)",
+                    "Лише боярин Володислав Кормильчич (1213 р.)",
+                    "Воєвода Дмитро та темник Бурундай",
+                    "Мстислав Удатний та князь Любарт"
+                ],
+                correct: 0,
+                explanation: "Данило Романович прийняв королівський титул у 1253 р., а Юрій I Львович відновив його на початку XIV ст., що зафіксовано на його королівській печатці."
+            },
+            {
+                question: "Яку роль відігравало місто Володимир в історії Галицько-Волинської держави?",
+                options: [
+                    "Політичний і духовний центр Волинського князівства, резиденція Василька Романовича та столиця короля Юрія I Львовича",
+                    "Місце коронації Данила Романовича у 1253 році",
+                    "Головна ставка хана Батия у Нижньому Поволжі",
+                    "Місце проведення битви на річці Калці в 1223 році"
+                ],
+                correct: 0,
+                explanation: "У Володимирі розташований Успенський собор (1160 р.); місто було столицею Волині, а з 1301 р. — столицею об'єднаної держави за Юрія I."
+            }
+        ];
+
+        /* =========================================================================
+           5. ДАНІ РЕЖИМУ 5: ХРОНОЛОГІЧНИЙ БАТЛ (10 РАУНДІВ • 40 ПОДІЙ ТЕМИ 4)
+           ========================================================================= */
+        const CHRONO_ROUNDS = [
+            {
+                title: "Раунд 1 • Становлення та боярська смута",
+                events: [
+                    { year: 1160, text: "Зведення Успенського собору у Володимирі князем Мстиславом Ізяславовичем" },
+                    { year: 1199, text: "Об'єднання Волинського та Галицького князівств Романом Мстиславовичем" },
+                    { year: 1205, text: "Загибель Романа Мстиславовича під Завихвостом і початок боярської смути" },
+                    { year: 1214, text: "Укладення Спішської угоди між Польщею та Угорщиною про поділ земель" }
+                ]
+            },
+            {
+                title: "Раунд 2 • Відновлення єдності Романовичами",
+                events: [
+                    { year: 1213, text: "Вокняжіння в Галичі боярина Володислава Кормильчича" },
+                    { year: 1223, text: "Битва русько-половецького війська з монголами на річці Калці" },
+                    { year: 1238, text: "Оволодіння Данилом Романовичем Галичем та розгром хрестоносців під Дорогочином" },
+                    { year: 1245, text: "Перемога Данила і Василька в битві під Ярославом на річці Сян" }
+                ]
+            },
+            {
+                title: "Раунд 3 • Між Золотою Ордою та Європою",
+                events: [
+                    { year: 1240, text: "Оборона Києва воєводою Дмитром від військ хана Батия" },
+                    { year: 1245, text: "Поїздка Данила Романовича до столиці Золотої Орди Сарая за ярликом" },
+                    { year: 1253, text: "Коронація Данила Романовича у Дорогочині папським легатом Опізо" },
+                    { year: 1259, text: "Похід ординського темника Бурундая та зруйнування укріплень міст" }
+                ]
+            },
+            {
+                title: "Раунд 4 • Містобудування та культура XIII ст.",
+                events: [
+                    { year: 1199, text: "Заснування єдиної Галицько-Волинської держави" },
+                    { year: 1237, text: "Заснування Данилом Романовичем нової столиці — міста Холм" },
+                    { year: 1256, text: "Перша літописна згадка про місто Львів (під час опису пожежі в Холмі)" },
+                    { year: 1264, text: "Смерть короля Данила Романовича та перехід влади до Лева Даниловича" }
+                ]
+            },
+            {
+                title: "Раунд 5 • Правління нащадків Данила",
+                events: [
+                    { year: 1264, text: "Початок княжіння Лева Даниловича в Галицькій землі" },
+                    { year: 1269, text: "Початок княжіння Володимира Васильковича («книжника і філософа») на Волині" },
+                    { year: 1280, text: "Приєднання Левом Даниловичем частини Закарпаття (з м. Мукачево)" },
+                    { year: 1301, text: "Вокняжіння Юрія I Львовича та перенесення столиці до Володимира" }
+                ]
+            },
+            {
+                title: "Раунд 6 • Королівство Русі на початку XIV ст.",
+                events: [
+                    { year: 1292, text: "Приєднання Левом Даниловичем Люблінської землі" },
+                    { year: 1303, text: "Заснування окремої Галицької православної митрополії" },
+                    { year: 1308, text: "Початок спільного правління братів Андрія та Лева II Юрійовичів" },
+                    { year: 1323, text: "Загибель Андрія та Лева II; припинення чоловічої лінії Романовичів" }
+                ]
+            },
+            {
+                title: "Раунд 7 • Завершальний етап існування держави",
+                events: [
+                    { year: 1301, text: "Початок правління Юрія I Львовича та перенесення столиці до Володимира" },
+                    { year: 1303, text: "Утворення Галицької митрополії за сприяння Юрія I Львовича" },
+                    { year: 1323, text: "Загибель останніх князів чоловічої лінії Романовичів — Андрія та Лева II" },
+                    { year: 1340, text: "Отруєння боярами Юрія II Болеслава у Володимирі; початок боротьби за спадщину держави" }
+                ]
+            },
+            {
+                title: "Раунд 8 • Перевірка ключових дат НМТ (1199–1253)",
+                events: [
+                    { year: 1199, text: "Об'єднання Галичини та Волині Романом Мстиславовичем" },
+                    { year: 1238, text: "Битва під Дорогочином проти лицарів Добжинського ордену" },
+                    { year: 1245, text: "Розгром угорсько-польсько-боярської коаліції під Ярославом" },
+                    { year: 1253, text: "Прийняття Данилом Романовичем королівського титулу" }
+                ]
+            },
+            {
+                title: "Раунд 9 • Перевірка ключових дат НМТ (1256–1340)",
+                events: [
+                    { year: 1256, text: "Перша письмова згадка про Львів у Галицько-Волинському літописі" },
+                    { year: 1303, text: "Створення Галицької православної митрополії" },
+                    { year: 1323, text: "Смерть останніх князів чоловічої лінії Романовичів — Андрія та Лева II" },
+                    { year: 1340, text: "Загибель Юрія II Болеслава та припинення існування єдиної Галицько-Волинської держави" }
+                ]
+            },
+            {
+                title: "Раунд 10 • Панорама всієї Теми 4 (1160–1340)",
+                events: [
+                    { year: 1160, text: "Будівництво Успенського собору у Володимирі" },
+                    { year: 1214, text: "Підписання польсько-угорської Спішської угоди" },
+                    { year: 1259, text: "Вимога темника Бурундая розкидати оборонні укріплення міст" },
+                    { year: 1340, text: "Загибель Юрія II Болеслава та припинення існування єдиної Галицько-Волинської держави" }
+                ]
+            }
+        ];
+
+        /* =========================================================================
+           6. ДАНІ РЕЖИМУ 6: ФЛЕШ-КАРТКИ ПАМ'ЯТІ (23 КАРТКИ ТЕМИ 4)
+           ========================================================================= */
+        const FLASHCARDS_DATA = [
+            // ДАТИ (6)
+            { id: "f1", category: "Дати", front: "1199 р.", back: "Об'єднання Волинського та Галицького князівств волинським князем Романом Мстиславовичем в єдину Галицько-Волинську державу." },
+            { id: "f2", category: "Дати", front: "1238 р.", back: "Повернення Данилом Романовичем Галича (кінець 33-річної смути) та перемога над лицарями Добжинського ордену під Дорогочином." },
+            { id: "f3", category: "Дати", front: "1245 р.", back: "1) Вирішальна перемога Данила і Василька під Ярославом (17 серпня). 2) Поїздка Данила до хана Батия в Сарай за ярликом." },
+            { id: "f4", category: "Дати", front: "1253 р.", back: "Коронація Данила Романовича в місті Дорогочині королівською короною від легата Папи Римського Іннокентія IV абата Опізо." },
+            { id: "f5", category: "Дати", front: "1256 р. та 1303 р.", back: "1256 р. — перша літописна згадка про місто Львів. 1303 р. — заснування окремої Галицької православної митрополії за Юрія I Львовича." },
+            { id: "f6", category: "Дати", front: "1323 р. та 1340 р.", back: "1323 р. — загибель Андрія та Лева II (кінець династії Романовичів). 1340 р. — отруєння боярами Юрія II Болеслава та початок поділу держави." },
+
+            // КНЯЗІ (6)
+            { id: "f7", category: "Князі", front: "Роман Мстиславович (1199–1205 рр.)", back: "Засновник Галицько-Волинської держави, «самодержець всеї Русі», придушував боярську олігархію, перемагав половців, автор «проєкту доброго порядку»." },
+            { id: "f8", category: "Князі", front: "Володислав Кормильчич (1213 р.)", back: "Лідер галицьких бояр, який у 1213 р. проголосив себе галицьким князем — єдиний боярин на княжому престолі в історії Русі." },
+            { id: "f9", category: "Князі", front: "Данило Романович (1238–1264 рр.)", back: "Відновив єдність держави, розбив хрестоносців під Дорогочином (1238), переміг під Ярославом (1245), заснував Холм і Львів, перший король Русі (1253)." },
+            { id: "f10", category: "Князі", front: "Лев Данилович (1264–1301 рр.)", back: "Син Данила. Переніс столицю держави до Львова, приєднав частину Закарпаття (з Мукачевом) та Люблінську землю." },
+            { id: "f11", category: "Князі", front: "Юрій I Львович (1301–1308 рр.)", back: "Онук Данила. Знову об'єднав усі землі держави, переніс столицю до Володимира, носив титул «Король Русі», заснував Галицьку митрополію (1303 р.)." },
+            { id: "f12", category: "Князі", front: "Юрій II Болеслав (1325–1340 рр.)", back: "Останній князь Галицько-Волинської держави (онук Юрія I по матері). Намагався обмежити свавілля бояр, через що був отруєний ними у Володимирі в 1340 р." },
+
+            // КУЛЬТУРА (6)
+            { id: "f13", category: "Культура", front: "Успенський собор у Володимирі (1160 р.)", back: "Збудований князем Мстиславом Ізяславовичем у столиці Волині. Шестистовпний однобанний білокам'яний храм, усипальниця волинських князів." },
+            { id: "f14", category: "Культура", front: "Храм Святого Пантелеймона у Галичі (кін. XII ст.)", back: "Єдиний уцілілий білокам'яний храм Галичини княжої доби (с. Шевченкове біля Галича). Поєднує давньоруські хрестово-купольні традиції та романський декор." },
+            { id: "f15", category: "Культура", front: "Холмська ікона Божої Матері (XI ст.)", back: "Головна реліквія столиці Данила Романовича — міста Холма. Пам'ятка візантійського іконопису XI ст. типу Одигітрія (нині в Музеї волинської ікони в Луцьку)." },
+            { id: "f16", category: "Культура", front: "Дорогобузька ікона Богородиці (XIII ст.)", back: "Шедевр волинської школи іконопису XIII ст. типу Одигітрія з Успенської церкви м. Дорогобужа на Волині (нині у Рівненському краєзнавчому музеї)." },
+            { id: "f17", category: "Культура", front: "Галицько-Волинський літопис (1201–1292 рр.)", back: "Третя частина Іпатіївського зводу. Складається з Галицької (життєпис Данила) та Волинської частин. Вирізняється високою художністю." },
+            { id: "f18", category: "Культура", front: "Романські риси в архітектурі Галичини", back: "Білокам'яна кладка, перспективні портали та вишукане різьблення по каменю — характерна риса Храму Святого Пантелеймона у Галичі (кін. XII ст.)." },
+
+            // ТЕРМІНИ (5)
+            { id: "f19", category: "Терміни", front: "Боярська олігархія", back: "Політичне панування верхівки заможного боярівства (особливо в Галичині), яке протистояло зміцненню централізованої князівської влади." },
+            { id: "f20", category: "Терміни", front: "Баскак", back: "Намісник хана Золотої Орди в підвладних землях, який контролював діяльність князів, проводив перепис населення та збирав данину." },
+            { id: "f21", category: "Терміни", front: "Ярлик", back: "Грамота хана Золотої Орди, що підтверджувала право руського князя на правління у своєму князівстві." },
+            { id: "f22", category: "Терміни", front: "Спішська угода (1214 р.)", back: "Таємна угода між Польщею та Угорщиною про поділ земель Галицько-Волинської держави та вокняжіння в Галичі королевича Коломана." },
+            { id: "f23", category: "Терміни", front: "Дорогочин, Ярослав, Холм, Львів", back: "Ключові міста на карті Теми 4: Дорогочин (1238, 1253), Ярослав (битва 1245), Холм (столиця Данила), Львів (перша згадка 1256, столиця Лева)." }
+        ];
+
+        /* =========================================================================
+           7. СТАН ДОДАТКУ ТА ЗБЕРЕЖЕННЯ ПРОГРЕСУ (LOCALSTORAGE)
+           ========================================================================= */
+        const STORAGE_KEY = "hv_nmt_topic4_progress_v3";
+
+        let appState = {
+            xp: 0,
+            completedModules: [],
+            learnedCards: []
+        };
+
+        let activeSession = {
+            mode: null,
+            index: 0,
+            correctCount: 0,
+            sessionXp: 0,
+            answered: false,
+            currentShuffledOptions: [],
+            currentCorrectIndex: 0,
+            chronoSelected: [],
+            chronoChecked: false,
+            flashFilter: "Усі",
+            flashIndex: 0,
+            flashFlipped: false
+        };
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("hv_nmt_topic4_progress_v2");
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.xp = Number(parsed.xp) || 0;
+                    appState.completedModules = Array.isArray(parsed.completedModules) ? parsed.completedModules : [];
+                    appState.learnedCards = Array.isArray(parsed.learnedCards) ? parsed.learnedCards : [];
+                }
+            } catch (e) {}
+            updateTopBar();
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            updateTopBar();
+        }
+
+        function getRankByXp(xp) {
+            if (xp >= 900) return "Король Русі";
+            if (xp >= 600) return "Великий князь";
+            if (xp >= 350) return "Воєвода Галича";
+            if (xp >= 150) return "Тисяцький";
+            return "Дружинник";
+        }
+
+        function updateTopBar() {
+            document.getElementById("totalXpBadge").textContent = `${appState.xp} XP`;
+            document.getElementById("rankBadge").textContent = getRankByXp(appState.xp);
+            document.getElementById("completedModulesCount").textContent = `${appState.completedModules.length} / 6`;
+        }
+
+        function resetAllProgress() {
+            appState = { xp: 0, completedModules: [], learnedCards: [] };
+            saveProgress();
+        }
+
+        /* =========================================================================
+           8. НАВІГАЦІЯ МІЖ ЕКРАНАМИ
+           ========================================================================= */
+        function goHome() {
+            document.getElementById("homeScreen").classList.remove("hidden");
+            document.getElementById("workspaceScreen").classList.add("hidden");
+            document.getElementById("summaryScreen").classList.add("hidden");
+            document.getElementById("backHomeBtn").classList.add("hidden");
+            activeSession.mode = null;
+            updateTopBar();
+        }
+
+        function startMode(mode) {
+            activeSession = {
+                mode: mode,
+                index: 0,
+                correctCount: 0,
+                sessionXp: 0,
+                answered: false,
+                currentShuffledOptions: [],
+                currentCorrectIndex: 0,
+                chronoSelected: [],
+                chronoChecked: false,
+                flashFilter: "Усі",
+                flashIndex: 0,
+                flashFlipped: false
+            };
+
+            if (mode === "chrono") {
+                CHRONO_ROUNDS.forEach(r => { delete r._shuffled; });
+            }
+
+            document.getElementById("homeScreen").classList.add("hidden");
+            document.getElementById("summaryScreen").classList.add("hidden");
+            document.getElementById("workspaceScreen").classList.remove("hidden");
+            document.getElementById("backHomeBtn").classList.remove("hidden");
+
+            const meta = {
+                quotes: { icon: "📜", title: "Літописні цитати НМТ" },
+                princes: { icon: "👑", title: "Бліц: Князі та постаті" },
+                culture: { icon: "🏛️", title: "Культура та пам'ятки НМТ" },
+                terms: { icon: "🧭", title: "Терміни, стани та картографія" },
+                chrono: { icon: "⏳", title: "Хронологічний батл" },
+                flashcards: { icon: "🗂️", title: "Флеш-картки пам'яті" }
+            };
+
+            document.getElementById("modeHeaderIcon").textContent = meta[mode].icon;
+            document.getElementById("modeHeaderTitle").textContent = meta[mode].title;
+            updateSessionHeader();
+            renderCurrentStep();
+        }
+
+        function updateSessionHeader() {
+            document.getElementById("sessionXpBadge").textContent = `За сесію: +${activeSession.sessionXp} XP`;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function prepareShuffledOptions(item) {
+            const indexed = item.options.map((text, idx) => ({
+                text,
+                isCorrect: idx === item.correct
+            }));
+            const mixed = shuffleArray(indexed);
+            activeSession.currentShuffledOptions = mixed.map(o => o.text);
+            activeSession.currentCorrectIndex = mixed.findIndex(o => o.isCorrect);
+        }
+
+        /* =========================================================================
+           9. РЕНДЕРИНГ АКТИВНОГО КРОКУ (БЕЗ ЖОДНИХ ПІДКАЗОК ДО ЗАПИТАНЬ)
+           ========================================================================= */
+        function renderCurrentStep() {
+            const area = document.getElementById("modeContentArea");
+            const mode = activeSession.mode;
+
+            if (mode === "quotes") {
+                renderQuizQuestion(area, QUOTES_DATA, 15, "quote");
+            } else if (mode === "princes") {
+                renderQuizQuestion(area, PRINCES_DATA, 15, "prince");
+            } else if (mode === "terms") {
+                renderQuizQuestion(area, TERMS_DATA, 15, "term");
+            } else if (mode === "culture") {
+                renderCultureQuestion(area);
+            } else if (mode === "chrono") {
+                renderChronoRound(area);
+            } else if (mode === "flashcards") {
+                renderFlashcardsView(area);
+            }
+        }
+
+        function renderQuizQuestion(container, dataset, xpReward, variant) {
+            const total = dataset.length;
+            const idx = activeSession.index;
+            const item = dataset[idx];
+
+            prepareShuffledOptions(item);
+
+            document.getElementById("modeHeaderSubtitle").textContent = `Завдання ${idx + 1} з ${total}`;
+            document.getElementById("modeProgressBar").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+
+            let topBlockHtml = "";
+            if (variant === "quote") {
+                // Чистий літописний уривок без підсвічених слів-підказок
+                topBlockHtml = `
+                    <div class="bg-pageBg border-l-4 border-forest/50 rounded-[16px] p-4 sm:p-5 text-sm sm:text-base text-ink italic leading-relaxed">
+                        ${item.quote}
+                    </div>
+                `;
+            }
+
+            const letters = ["А", "Б", "В", "Г"];
+            const optionsHtml = activeSession.currentShuffledOptions.map((opt, i) => `
+                <button id="optBtn_${i}" onclick="submitQuizAnswer(${i}, ${xpReward})"
+                    class="hv-btn w-full text-left bg-pageBg hover:bg-iconBox border-2 border-cardBorder rounded-[16px] p-3.5 sm:p-4 flex items-start gap-3 transition-all">
+                    <span class="w-7 h-7 shrink-0 rounded-[10px] bg-cardCream border border-cardBorder text-forest font-extrabold text-xs flex items-center justify-center mt-0.5">
+                        ${letters[i]}
+                    </span>
+                    <span class="text-xs sm:text-sm font-semibold text-ink leading-snug">${opt}</span>
+                </button>
+            `).join("");
+
+            container.innerHTML = `
+                <div class="bg-cardCream border border-cardBorder rounded-[22px] p-5 sm:p-7 space-y-5 fade-in">
+                    ${topBlockHtml}
+                    <h3 class="text-base sm:text-lg font-extrabold text-forest leading-snug">
+                        ${item.question}
+                    </h3>
+                    <div class="space-y-2.5">
+                        ${optionsHtml}
+                    </div>
+                    <div id="feedbackBox" class="hidden rounded-[16px] p-4 border text-xs sm:text-sm leading-relaxed"></div>
+                    <div id="nextActionRow" class="hidden pt-2 flex justify-end">
+                        <button onclick="nextStep()" class="hv-btn bg-forest hover:bg-forestDark text-cardCream font-bold text-xs sm:text-sm px-5 py-3 rounded-[14px]">
+                            ${idx + 1 < total ? "Наступне завдання →" : "Завершити модуль 🏆"}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitQuizAnswer(selectedIdx, xpReward) {
+            if (activeSession.answered) return;
+            activeSession.answered = true;
+
+            const dataset = activeSession.mode === "quotes" ? QUOTES_DATA
+                : activeSession.mode === "princes" ? PRINCES_DATA
+                : activeSession.mode === "terms" ? TERMS_DATA
+                : CULTURE_QUIZ_DATA;
+
+            const item = dataset[activeSession.index];
+            const correctIdx = activeSession.currentCorrectIndex;
+            const isCorrect = selectedIdx === correctIdx;
+
+            activeSession.currentShuffledOptions.forEach((_, i) => {
+                const btn = document.getElementById(`optBtn_${i}`);
+                if (!btn) return;
+                btn.disabled = true;
+                btn.classList.remove("hover:bg-iconBox");
+                if (i === correctIdx) {
+                    btn.classList.remove("border-cardBorder", "bg-pageBg");
+                    btn.classList.add("border-forest", "bg-forestBadgeBg");
+                } else if (i === selectedIdx && !isCorrect) {
+                    btn.classList.remove("border-cardBorder", "bg-pageBg");
+                    btn.classList.add("border-roseBadgeText", "bg-roseBadgeBg");
+                }
+            });
+
+            // Якщо це режим культури — показуємо бейдж із назвою/датою пам'ятки тільки після відповіді
+            const cultureBadge = document.getElementById("cultureRevealedBadge");
+            if (cultureBadge) {
+                cultureBadge.classList.remove("hidden");
+            }
+
+            const fb = document.getElementById("feedbackBox");
+            fb.classList.remove("hidden");
+
+            if (isCorrect) {
+                activeSession.correctCount += 1;
+                activeSession.sessionXp += xpReward;
+                appState.xp += xpReward;
+                saveProgress();
+                updateSessionHeader();
+                fb.className = "rounded-[16px] p-4 border border-forest/30 bg-forestBadgeBg text-forest text-xs sm:text-sm leading-relaxed";
+                fb.innerHTML = `<div class="font-extrabold mb-1">✅ Правильно! +${xpReward} XP</div><div>${item.explanation}</div>`;
+            } else {
+                fb.className = "rounded-[16px] p-4 border border-roseBadgeText/30 bg-roseBadgeBg text-roseBadgeText text-xs sm:text-sm leading-relaxed";
+                fb.innerHTML = `<div class="font-extrabold mb-1">❌ Помилка. Пояснення НМТ:</div><div class="text-ink">${item.explanation}</div>`;
+            }
+
+            document.getElementById("nextActionRow").classList.remove("hidden");
+        }
+
+        function nextStep() {
+            const total = activeSession.mode === "quotes" ? QUOTES_DATA.length
+                : activeSession.mode === "princes" ? PRINCES_DATA.length
+                : activeSession.mode === "terms" ? TERMS_DATA.length
+                : activeSession.mode === "culture" ? CULTURE_QUIZ_DATA.length
+                : CHRONO_ROUNDS.length;
+
+            if (activeSession.index + 1 < total) {
+                activeSession.index += 1;
+                activeSession.answered = false;
+                activeSession.chronoSelected = [];
+                activeSession.chronoChecked = false;
+                renderCurrentStep();
+            } else {
+                finishModule(total);
+            }
+        }
+
+        /* =========================================================================
+           10. РЕЖИМ 3: КУЛЬТУРА ТА ПАМ'ЯТКИ НМТ (4 ОБОВ'ЯЗКОВІ ПАМ'ЯТКИ + ЗБІЛЬШЕННЯ)
+           ========================================================================= */
+        function renderCultureQuestion(container) {
+            const total = CULTURE_QUIZ_DATA.length;
+            const idx = activeSession.index;
+            const quizItem = CULTURE_QUIZ_DATA[idx];
+            const cultureItem = CULTURE_DATA.find(c => c.id === quizItem.cultureId);
+
+            prepareShuffledOptions(quizItem);
+
+            document.getElementById("modeHeaderSubtitle").textContent = `Пам'ятка ${idx + 1} з ${total}`;
+            document.getElementById("modeProgressBar").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+
+            const initialSrc = window.RESOLVED_PHOTO_CACHE[cultureItem.id] || cultureItem.photoUrls[0];
+            const letters = ["А", "Б", "В", "Г"];
+            const optionsHtml = activeSession.currentShuffledOptions.map((opt, i) => `
+                <button id="optBtn_${i}" onclick="submitQuizAnswer(${i}, 20)"
+                    class="hv-btn w-full text-left bg-pageBg hover:bg-iconBox border-2 border-cardBorder rounded-[16px] p-3.5 flex items-start gap-3 transition-all">
+                    <span class="w-7 h-7 shrink-0 rounded-[10px] bg-cardCream border border-cardBorder text-forest font-extrabold text-xs flex items-center justify-center mt-0.5">
+                        ${letters[i]}
+                    </span>
+                    <span class="text-xs sm:text-sm font-semibold text-ink leading-snug">${opt}</span>
+                </button>
+            `).join("");
+
+            container.innerHTML = `
+                <div class="bg-cardCream border border-cardBorder rounded-[22px] p-5 sm:p-7 space-y-5 fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                        <div class="md:col-span-5">
+                            <div onclick="openCultureZoom('${cultureItem.id}')" class="relative group cursor-zoom-in bg-pageBg border border-cardBorder rounded-[18px] overflow-hidden aspect-[4/3] flex items-center justify-center shadow-2xs">
+                                <div id="loader_${cultureItem.id}" class="absolute inset-0 flex flex-col items-center justify-center text-xs font-semibold text-muted bg-iconBox/60">
+                                    <span>Завантаження фото пам'ятки...</span>
+                                </div>
+                                <img id="photo_${cultureItem.id}"
+                                     data-item-id="${cultureItem.id}"
+                                     data-attempt="0"
+                                     src="${initialSrc}"
+                                     alt="Пам'ятка культури НМТ"
+                                     onload="onCulturePhotoLoaded('${cultureItem.id}')"
+                                     onerror="onCulturePhotoError(this)"
+                                     class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                                <span class="absolute bottom-2.5 right-2.5 bg-forestDark/85 text-cardCream text-[11px] font-bold px-3 py-1 rounded-full backdrop-blur-xs">
+                                    🔍 Збільшити фото
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-7 space-y-3">
+                            <span id="cultureRevealedBadge" class="hidden inline-block bg-roseBadgeBg text-roseBadgeText text-xs font-extrabold px-3 py-1 rounded-full">
+                                ${cultureItem.title}
+                            </span>
+                            <h3 class="text-base sm:text-lg font-extrabold text-forest leading-snug">
+                                ${quizItem.question}
+                            </h3>
+                            <div class="space-y-2">
+                                ${optionsHtml}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="feedbackBox" class="hidden rounded-[16px] p-4 border text-xs sm:text-sm leading-relaxed"></div>
+                    <div id="nextActionRow" class="hidden pt-1 flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="openCultureZoom('${cultureItem.id}')" class="hv-btn bg-iconBox hover:bg-cardBorder text-forest font-bold text-xs px-4 py-2.5 rounded-[12px]">
+                            🔍 Деталі та ознаки пам'ятки
+                        </button>
+                        <button onclick="nextStep()" class="hv-btn bg-forest hover:bg-forestDark text-cardCream font-bold text-xs sm:text-sm px-5 py-3 rounded-[14px]">
+                            ${idx + 1 < total ? "Наступна пам'ятка →" : "Завершити модуль 🏆"}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.openCultureZoom = function(itemId) {
+            const item = CULTURE_DATA.find(c => c.id === itemId);
+            if (!item) return;
+            const currentImg = document.getElementById(`photo_${itemId}`);
+            const src = (currentImg && currentImg.currentSrc) || window.RESOLVED_PHOTO_CACHE[itemId] || item.photoUrls[0];
+
+            // До відповіді приховуємо назву, маркери та опис пам'ятки у вікні збільшення, щоб не було підказки!
+            if (!activeSession.answered) {
+                document.getElementById("zoomModalTitle").textContent = "Збільшене зображення пам'ятки";
+                document.getElementById("zoomModalBody").innerHTML = `
+                    <img src="${src}" alt="Пам'ятка культури НМТ" class="max-h-[65vh] w-auto rounded-[14px] object-contain border border-cardBorder shadow-sm" />
+                    <p class="text-xs text-muted text-center">Уважно роздивись архітектурні або іконописні деталі та обери відповідь у тесті.</p>
+                `;
+            } else {
+                document.getElementById("zoomModalTitle").textContent = item.name;
+                const markersHtml = item.markers.map(m => `<span class="bg-forestBadgeBg text-forest text-xs font-bold px-2.5 py-1 rounded-full">✓ ${m}</span>`).join("");
+
+                document.getElementById("zoomModalBody").innerHTML = `
+                    <img src="${src}" alt="${item.name}" class="max-h-[52vh] w-auto rounded-[14px] object-contain border border-cardBorder shadow-sm" />
+                    <div class="flex flex-wrap gap-1.5 justify-center">${markersHtml}</div>
+                    <p class="text-xs sm:text-sm text-ink text-center leading-relaxed">${item.description}</p>
+                `;
+            }
+            document.getElementById("zoomModal").classList.remove("hidden");
+        };
+
+        window.closeZoomModal = function() {
+            document.getElementById("zoomModal").classList.add("hidden");
+        };
+
+        /* =========================================================================
+           11. РЕЖИМ 5: ХРОНОЛОГІЧНИЙ БАТЛ (10 РАУНДІВ)
+           ========================================================================= */
+        function renderChronoRound(container) {
+            const total = CHRONO_ROUNDS.length;
+            const idx = activeSession.index;
+            const round = CHRONO_ROUNDS[idx];
+
+            document.getElementById("modeHeaderSubtitle").textContent = `Раунд ${idx + 1} з ${total}`;
+            document.getElementById("modeProgressBar").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+
+            if (!round._shuffled) {
+                round._shuffled = shuffleArray(round.events.map((ev, origIdx) => ({ ...ev, origIdx })));
+            }
+
+            const selected = activeSession.chronoSelected;
+            const letters = ["А", "Б", "В", "Г"];
+
+            const cardsHtml = round._shuffled.map((ev, pos) => {
+                const orderNum = selected.indexOf(pos);
+                const isPicked = orderNum !== -1;
+                return `
+                    <button onclick="toggleChronoPick(${pos})" ${activeSession.chronoChecked ? "disabled" : ""}
+                        class="hv-btn w-full text-left rounded-[16px] p-4 border-2 transition-all flex items-center justify-between gap-3 ${
+                            isPicked
+                                ? "bg-forestBadgeBg border-forest text-forestDark"
+                                : "bg-pageBg hover:bg-iconBox border-cardBorder text-ink"
+                        }">
+                        <div class="flex items-start gap-3">
+                            <span class="w-7 h-7 shrink-0 rounded-[10px] bg-cardCream border border-cardBorder text-forest font-extrabold text-xs flex items-center justify-center mt-0.5">
+                                ${letters[pos]}
+                            </span>
+                            <span class="text-xs sm:text-sm font-semibold leading-snug">${ev.text}</span>
+                        </div>
+                        <span class="w-8 h-8 shrink-0 rounded-full font-extrabold text-xs flex items-center justify-center ${
+                            isPicked ? "bg-forest text-cardCream" : "bg-iconBox text-muted"
+                        }">
+                            ${isPicked ? orderNum + 1 : "?"}
+                        </span>
+                    </button>
+                `;
+            }).join("");
+
+            container.innerHTML = `
+                <div class="bg-cardCream border border-cardBorder rounded-[22px] p-5 sm:p-7 space-y-5 fade-in">
+                    <div>
+                        <span class="bg-roseBadgeBg text-roseBadgeText text-xs font-extrabold px-3 py-1 rounded-full">
+                            Раунд ${idx + 1} із ${total}
+                        </span>
+                        <h3 class="text-base sm:text-lg font-extrabold text-forest mt-2">
+                            Установи хронологічну послідовність подій (від найдавнішої до найпізнішої):
+                        </h3>
+                        <p class="text-xs text-muted mt-0.5">Натискай на події по черзі від 1 до 4. Щоб скасувати вибір — натисни повторно.</p>
+                    </div>
+
+                    <div class="space-y-2.5">${cardsHtml}</div>
+
+                    <div id="chronoFeedback" class="hidden rounded-[16px] p-4 border text-xs sm:text-sm leading-relaxed"></div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <button onclick="clearChronoPicks()" ${activeSession.chronoChecked ? "disabled" : ""}
+                            class="hv-btn bg-iconBox hover:bg-cardBorder text-forest font-bold text-xs px-4 py-2.5 rounded-[12px] disabled:opacity-40">
+                            Очистити вибір ↺
+                        </button>
+                        ${!activeSession.chronoChecked ? `
+                            <button onclick="checkChronoAnswer()" ${selected.length < 4 ? "disabled" : ""}
+                                class="hv-btn bg-forest hover:bg-forestDark text-cardCream font-bold text-xs sm:text-sm px-5 py-3 rounded-[14px] disabled:opacity-40">
+                                Перевірити послідовність (${selected.length}/4)
+                            </button>
+                        ` : `
+                            <button onclick="nextStep()"
+                                class="hv-btn bg-forest hover:bg-forestDark text-cardCream font-bold text-xs sm:text-sm px-5 py-3 rounded-[14px]">
+                                ${idx + 1 < total ? "Наступний раунд →" : "Завершити батл 🏆"}
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleChronoPick(pos) {
+            if (activeSession.chronoChecked) return;
+            const idx = activeSession.chronoSelected.indexOf(pos);
+            if (idx !== -1) {
+                activeSession.chronoSelected.splice(idx, 1);
+            } else if (activeSession.chronoSelected.length < 4) {
+                activeSession.chronoSelected.push(pos);
+            }
+            renderCurrentStep();
+        }
+
+        function clearChronoPicks() {
+            if (activeSession.chronoChecked) return;
+            activeSession.chronoSelected = [];
+            renderCurrentStep();
+        }
+
+        function checkChronoAnswer() {
+            if (activeSession.chronoSelected.length < 4 || activeSession.chronoChecked) return;
+            activeSession.chronoChecked = true;
+
+            const round = CHRONO_ROUNDS[activeSession.index];
+            const pickedYears = activeSession.chronoSelected.map(pos => round._shuffled[pos].year);
+            const isCorrect = pickedYears.every((yr, i) => i === 0 || yr >= pickedYears[i - 1]);
+
+            renderCurrentStep();
+
+            const fb = document.getElementById("chronoFeedback");
+            fb.classList.remove("hidden");
+
+            const correctOrderList = round.events
+                .map((ev, i) => `<div class="mt-1"><strong>${i + 1}. (${ev.year} р.)</strong> — ${ev.text}</div>`)
+                .join("");
+
+            if (isCorrect) {
+                activeSession.correctCount += 1;
+                activeSession.sessionXp += 30;
+                appState.xp += 30;
+                saveProgress();
+                updateSessionHeader();
+                fb.className = "rounded-[16px] p-4 border border-forest/30 bg-forestBadgeBg text-forest text-xs sm:text-sm leading-relaxed";
+                fb.innerHTML = `<div class="font-extrabold mb-1">✅ Ідеальна хронологія! +30 XP</div>${correctOrderList}`;
+            } else {
+                fb.className = "rounded-[16px] p-4 border border-roseBadgeText/30 bg-roseBadgeBg text-roseBadgeText text-xs sm:text-sm leading-relaxed";
+                fb.innerHTML = `<div class="font-extrabold mb-1">❌ Є помилка в послідовності. Правильний порядок:</div><div class="text-ink">${correctOrderList}</div>`;
+            }
+        }
+
+        /* =========================================================================
+           12. РЕЖИМ 6: ФЛЕШ-КАРТКИ ПАМ'ЯТІ (23 КАРТКИ З ФІЛЬТРАМИ)
+           ========================================================================= */
+        function renderFlashcardsView(container) {
+            const categories = ["Усі", "Дати", "Князі", "Культура", "Терміни"];
+            const filtered = activeSession.flashFilter === "Усі"
+                ? FLASHCARDS_DATA
+                : FLASHCARDS_DATA.filter(c => c.category === activeSession.flashFilter);
+
+            if (activeSession.flashIndex >= filtered.length) {
+                activeSession.flashIndex = 0;
+            }
+
+            const card = filtered[activeSession.flashIndex];
+            const isLearned = appState.learnedCards.includes(card.id);
+
+            document.getElementById("modeHeaderSubtitle").textContent = `Картка ${activeSession.flashIndex + 1} з ${filtered.length} • Вивчено: ${appState.learnedCards.length}/${FLASHCARDS_DATA.length}`;
+            document.getElementById("modeProgressBar").style.width = `${Math.round(((activeSession.flashIndex + 1) / filtered.length) * 100)}%`;
+
+            const filterButtons = categories.map(cat => `
+                <button onclick="setFlashFilter('${cat}')"
+                    class="hv-btn text-xs font-extrabold px-3.5 py-2 rounded-full transition-all ${
+                        activeSession.flashFilter === cat
+                            ? "bg-forest text-cardCream"
+                            : "bg-cardCream border border-cardBorder text-forest hover:bg-iconBox"
+                    }">
+                    ${cat}
+                </button>
+            `).join("");
+
+            container.innerHTML = `
+                <div class="space-y-5 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap gap-1.5">${filterButtons}</div>
+                        <span class="text-xs font-bold text-muted">Натисни на картку, щоб перевернути 🔄</span>
+                    </div>
+
+                    <div class="flashcard-scene max-w-2xl mx-auto">
+                        <div onclick="flipFlashcard()" class="flashcard-inner ${activeSession.flashFlipped ? "is-flipped" : ""}">
+                            <!-- Лицьова сторона -->
+                            <div class="flashcard-face bg-cardCream border-2 border-cardBorder p-6 sm:p-8 flex flex-col justify-between shadow-sm">
+                                <div class="flex items-center justify-between">
+                                    <span class="bg-forestBadgeBg text-forest text-xs font-extrabold px-3 py-1 rounded-full">
+                                        ${card.category}
+                                    </span>
+                                    ${isLearned ? `<span class="bg-goldSoft text-ink text-xs font-extrabold px-3 py-1 rounded-full">✓ Вивчено</span>` : ""}
+                                </div>
+                                <div class="text-center my-auto py-6">
+                                    <div class="text-lg sm:text-2xl font-extrabold text-forest leading-snug">
+                                        ${card.front}
+                                    </div>
+                                </div>
+                                <div class="text-center text-xs font-semibold text-muted">
+                                    Клікни, щоб побачити пояснення НМТ →
+                                </div>
+                            </div>
+
+                            <!-- Зворотна сторона -->
+                            <div class="flashcard-face flashcard-back bg-forest text-cardCream border-2 border-forestDark p-6 sm:p-8 flex flex-col justify-between shadow-md">
+                                <div class="flex items-center justify-between">
+                                    <span class="bg-cardCream/15 text-cardCream text-xs font-extrabold px-3 py-1 rounded-full">
+                                        Програма НМТ • ${card.category}
+                                    </span>
+                                    <span class="text-xs font-bold text-goldSoft">${card.front}</span>
+                                </div>
+                                <div class="text-center my-auto py-4">
+                                    <p class="text-sm sm:text-base font-medium leading-relaxed text-cardCream">
+                                        ${card.back}
+                                    </p>
+                                </div>
+                                <div class="text-center text-xs text-cardCream/75">
+                                    Натисни, щоб повернути лицьову сторону ↺
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                        <button onclick="prevFlashcard()" class="hv-btn bg-cardCream hover:bg-iconBox border border-cardBorder text-forest font-bold text-xs sm:text-sm px-4 py-3 rounded-[14px]">
+                            ← Попередня
+                        </button>
+
+                        <button onclick="markFlashcardLearned('${card.id}')"
+                            class="hv-btn ${isLearned ? "bg-forestBadgeBg text-forest border border-forest/30" : "bg-goldAccent text-forestDark"} font-extrabold text-xs sm:text-sm px-5 py-3 rounded-[14px]">
+                            ${isLearned ? "✓ Засвоєно" : "Позначити вивченим (+10 XP)"}
+                        </button>
+
+                        <button onclick="nextFlashcard()" class="hv-btn bg-forest hover:bg-forestDark text-cardCream font-bold text-xs sm:text-sm px-4 py-3 rounded-[14px]">
+                            Наступна →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setFlashFilter(cat) {
+            activeSession.flashFilter = cat;
+            activeSession.flashIndex = 0;
+            activeSession.flashFlipped = false;
+            renderCurrentStep();
+        }
+
+        function flipFlashcard() {
+            activeSession.flashFlipped = !activeSession.flashFlipped;
+            renderCurrentStep();
+        }
+
+        function prevFlashcard() {
+            const filtered = activeSession.flashFilter === "Усі"
+                ? FLASHCARDS_DATA
+                : FLASHCARDS_DATA.filter(c => c.category === activeSession.flashFilter);
+            activeSession.flashIndex = (activeSession.flashIndex - 1 + filtered.length) % filtered.length;
+            activeSession.flashFlipped = false;
+            renderCurrentStep();
+        }
+
+        function nextFlashcard() {
+            const filtered = activeSession.flashFilter === "Усі"
+                ? FLASHCARDS_DATA
+                : FLASHCARDS_DATA.filter(c => c.category === activeSession.flashFilter);
+            activeSession.flashIndex = (activeSession.flashIndex + 1) % filtered.length;
+            activeSession.flashFlipped = false;
+            renderCurrentStep();
+        }
+
+        function markFlashcardLearned(cardId) {
+            if (!appState.learnedCards.includes(cardId)) {
+                appState.learnedCards.push(cardId);
+                appState.xp += 10;
+                activeSession.sessionXp += 10;
+                if (appState.learnedCards.length >= 12 && !appState.completedModules.includes("flashcards")) {
+                    appState.completedModules.push("flashcards");
+                }
+                saveProgress();
+                updateSessionHeader();
+            }
+            nextFlashcard();
+        }
+
+        /* =========================================================================
+           13. ЗАВЕРШЕННЯ МОДУЛЯ ТА КЕРУВАННЯ З КЛАВІАТУРИ
+           ========================================================================= */
+        function finishModule(total) {
+            const mode = activeSession.mode;
+            if (mode && !appState.completedModules.includes(mode)) {
+                appState.completedModules.push(mode);
+                saveProgress();
+            }
+
+            const percent = Math.round((activeSession.correctCount / total) * 100);
+            document.getElementById("workspaceScreen").classList.add("hidden");
+            document.getElementById("summaryScreen").classList.remove("hidden");
+
+            document.getElementById("summaryCorrect").textContent = `${activeSession.correctCount} / ${total}`;
+            document.getElementById("summaryXp").textContent = `+${activeSession.sessionXp} XP`;
+            document.getElementById("summaryPercent").textContent = `${percent}%`;
+
+            document.getElementById("summaryEmoji").textContent = percent >= 80 ? "🏆" : percent >= 50 ? "👑" : "📜";
+            document.getElementById("summaryTitle").textContent = percent >= 80
+                ? "Блискучий результат рівня 190+ НМТ!"
+                : percent >= 50
+                    ? "Гарна база! Ще трохи практики — і буде максимум."
+                    : "Початок покладено! Переглянь флеш-картки та спробуй ще.";
+
+            document.getElementById("restartModuleBtn").onclick = () => startMode(mode);
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (!activeSession.mode) return;
+            if (!document.getElementById("zoomModal").classList.contains("hidden")) {
+                if (e.key === "Escape") closeZoomModal();
+                return;
+            }
+
+            const mode = activeSession.mode;
+            if (["quotes", "princes", "terms", "culture"].includes(mode)) {
+                const xp = mode === "culture" ? 20 : 15;
+                if (!activeSession.answered) {
+                    const keyMap = { "1": 0, "2": 1, "3": 2, "4": 3, "а": 0, "б": 1, "в": 2, "г": 3, "a": 0, "b": 1, "c": 2, "d": 3 };
+                    const idx = keyMap[e.key.toLowerCase()];
+                    if (idx !== undefined) submitQuizAnswer(idx, xp);
+                } else if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    nextStep();
+                }
+            } else if (mode === "flashcards") {
+                if (e.key === " ") {
+                    e.preventDefault();
+                    flipFlashcard();
+                } else if (e.key === "ArrowRight") {
+                    nextFlashcard();
+                } else if (e.key === "ArrowLeft") {
+                    prevFlashcard();
+                }
+            }
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadProgress();
+        });
+    </script>
+</body>
+</html>
